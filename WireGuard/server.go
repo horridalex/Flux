@@ -188,6 +188,15 @@ type Server struct {
 	// under mu.
 	listenPing func() (pingConn, error)
 	pingID     atomic.Uint32 // the echo identifiers the iPhone sends with, see icmp.go
+
+	// The HTTP proxy beside WireGuard, see proxy.go: its listener (nil when the port was taken),
+	// the address it listens on, which it never connects back to, and its open connections, under mu.
+	proxy         net.Listener
+	proxyHost     netip.Addr
+	proxied       map[net.Conn]struct{}
+	closing       bool
+	closeOnce     sync.Once
+	proxyLoopback bool // tests: lets the proxy reach their listeners on loopback
 }
 
 // Start listens for WireGuard on host:port with the server's private key. Peers come from SetPeers.
@@ -201,6 +210,8 @@ func Start(host netip.Addr, port int, privateKey [32]byte) (*Server, error) {
 		cones:      map[netip.AddrPort]*cone{},
 		maxCones:   maxCones,
 		pings:      map[pingKey]*pinger{},
+		proxied:    map[net.Conn]struct{}{},
+		proxyHost:  host,
 		listenPing: listenICMP,
 		// Go's default keepalive probes every idle connection every 15 s, which keeps the cellular
 		// radio awake. Probing is still needed: when the device closes first, forwardTCP half-closes
@@ -255,13 +266,29 @@ func Start(host netip.Addr, port int, privateKey [32]byte) (*Server, error) {
 	}
 	s.stopped.Add(1)
 	go s.refreshHandshakes()
+	s.startProxy(host)
 	return s, nil
 }
 
 // Close stops the server. TCP connections end as the stack closes under them, UDP sockets are
 // closed here, since they live outside the stack.
-func (s *Server) Close() {
+func (s *Server) Close() { s.closeOnce.Do(s.close) }
+
+func (s *Server) close() {
 	close(s.stop)
+	s.mu.Lock()
+	s.closing = true
+	proxied := make([]net.Conn, 0, len(s.proxied))
+	for c := range s.proxied {
+		proxied = append(proxied, c)
+	}
+	s.mu.Unlock()
+	if s.proxy != nil {
+		s.proxy.Close()
+	}
+	for _, c := range proxied {
+		c.Close()
+	}
 	s.stopped.Wait()
 	s.dev.Close() // closes the tun too
 	s.stack.Close()
@@ -620,8 +647,17 @@ func (s *Server) trackLocked(device netip.Addr, conns ...io.Closer) (untrack fun
 	}
 }
 
-// count adds n bytes to the totals and to device's own.
+// count adds n bytes to the totals and to device's own. The proxy's traffic has no device and
+// counts in the totals only.
 func (s *Server) count(device netip.Addr, up bool, n int) {
+	if !device.IsValid() {
+		if up {
+			s.up.Add(uint64(n))
+		} else {
+			s.down.Add(uint64(n))
+		}
+		return
+	}
 	c, ok := s.byDevice.Load(device)
 	if !ok {
 		c, _ = s.byDevice.LoadOrStore(device, &counters{})

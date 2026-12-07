@@ -71,6 +71,8 @@ On Flux's main screen, tap **Connect** next to Add a device. A sheet opens with 
 - **Travel router** (a UniFi Travel Router, a GL.iNet): add a WireGuard client in the router's VPN settings from the shared file, connect the router to the iPhone by USB or the hotspot, and turn its VPN on. Some routers send their clients' traffic from the clients' own addresses instead of their tunnel address. Flux notices that by itself and lets the router's clients through, and its traffic covers every device behind it. On other networks, turn the router's VPN off.
 - **Turn it on by itself:** on an iPad, iPhone or Mac, edit the tunnel in WireGuard and turn On-Demand on for Wi-Fi, only for your iPhone's hotspot name. The tunnel turns itself on at the hotspot and off everywhere else.
 
+**When iCloud uses hotspot data:** iOS and iPadOS send some of Apple's own traffic, iCloud Photos among it, around a VPN, so it leaves as hotspot traffic even with WireGuard on, and on a plan that blocks the hotspot iCloud Photos won't download. Flux also runs an HTTP proxy on the hotspot: on the iPad or iPhone, Settings > Wi-Fi > ⓘ by this hotspot > Configure Proxy > Manual, server `172.20.10.1`, port `8080`, and that traffic goes through Flux too. Some traffic that isn't web, like push notifications, doesn't use the proxy. Devices behind a travel router don't need this.
+
 Each device has its own key. Removing a device in Flux locks it out without touching the others.
 
 Devices use Cloudflare's DNS (1.1.1.1) unless you choose other servers under Settings > DNS on Flux's main screen: Google, Quad9, AdGuard (which blocks ads), or up to four IPv4 addresses of your own. The choice goes into the QR code, so it's for devices you add from then on. A device already added keeps its DNS: change it in that device's WireGuard tunnel, or remove the device and add it again.
@@ -108,7 +110,7 @@ iOS has no automation for "Personal Hotspot turned on", so let one shortcut turn
 
 ```
 Sources/WireGuardServer.swift  runs the WireGuard server; WireGuardSetup.swift has the keys and configs
-WireGuard/                   the WireGuard server in Go: wireguard-go plus a gVisor TCP/IP stack
+WireGuard/                   the WireGuard server in Go: wireguard-go plus a gVisor TCP/IP stack, and the HTTP proxy (proxy.go)
 scripts/build-wireguard.sh   builds WireGuard/ into FluxWG.xcframework (xcodegen runs it)
 Sources/Model.swift          finds the hotspot, starts the server, samples traffic, feeds the screens
 Sources/MainView.swift       the main screen; DevicesView.swift has the new-device sheet and the device screen

@@ -87,6 +87,14 @@ struct AddDeviceSheet: View {
                                           "Under Wi-Fi, pick only this iPhone's hotspot",
                                           "Elsewhere it turns itself off"])
                         }
+                        // iOS sends some of Apple's traffic, iCloud Photos among it, around a VPN. The
+                        // Wi-Fi proxy brings it to Flux too (WireGuard/proxy.go).
+                        Tile(title: "If iCloud uses hotspot data", subtitle: "For an iPad or an iPhone") {
+                            Steps(steps: ["Settings > Wi-Fi > ⓘ by this hotspot",
+                                          "Configure Proxy > Manual",
+                                          "Server \(Hotspot.host), port \(Hotspot.proxyPort)"],
+                                  firstID: "add.proxy")
+                        }
                     }
                     .padding(12)
                 } else {
