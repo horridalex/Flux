@@ -171,3 +171,9 @@
 "Never" = "멈추지 않음";
 "After this long without the hotspot, open Flux to share again." = "이 시간이 지나면 Flux를 다시 열어야 켜져요";
 "Always shares when the hotspot comes on, but uses more battery." = "언제든 저절로 켜지지만 배터리를 더 써요";
+
+/* The add-device sheet: the Wi-Fi proxy for traffic iOS sends around the VPN. */
+"If iCloud uses hotspot data" = "iCloud가 핫스팟 데이터를 쓸 때";
+"Settings > Wi-Fi > ⓘ by this hotspot" = "설정 > Wi-Fi > 이 핫스팟의 ⓘ";
+"Configure Proxy > Manual" = "프록시 구성 > 수동";
+"Server %@, port %lld" = "서버 %1$@, 포트 %2$lld";

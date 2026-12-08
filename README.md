@@ -71,6 +71,8 @@ Flux 메인 화면의 새 기기 연결하기 옆 **연결하기**를 누르면,
 - **여행용 라우터**(UniFi Travel Router, GL.iNet 등): 공유한 파일로 라우터 VPN 설정에 WireGuard 클라이언트를 추가하고, 라우터를 USB나 핫스팟으로 iPhone에 연결한 뒤 VPN을 켭니다. 어떤 라우터는 터널 주소 대신 연결된 기기들의 주소로 트래픽을 보내는데, Flux가 알아서 알아채고 통과시킵니다. 라우터의 사용량에는 그 뒤의 모든 기기가 포함됩니다. 다른 네트워크에서는 라우터의 VPN을 끄세요.
 - **자동으로 켜고 끄기:** iPad, iPhone, Mac의 WireGuard에서 터널을 편집해 Wi-Fi에 대한 On-Demand를 켜고, iPhone 핫스팟 이름만 고릅니다. 그러면 핫스팟에서는 터널이 저절로 켜지고 다른 곳에서는 꺼집니다.
 
+**iCloud가 공유 데이터를 쓸 때:** iOS·iPadOS는 iCloud 사진 같은 Apple 서비스 일부를 VPN 밖으로 보내요. 그래서 WireGuard를 켜도 그 트래픽은 핫스팟 데이터로 나가고, 핫스팟이 막힌 요금제에서는 iCloud 사진이 받아지지 않아요. Flux는 핫스팟에서 HTTP 프록시도 열어 둡니다. iPad나 iPhone에서 설정 > Wi-Fi > 이 핫스팟의 ⓘ > 프록시 구성 > 수동을 고르고, 서버 `172.20.10.1`, 포트 `8080`을 넣으면 그 트래픽도 Flux를 타요. 푸시 알림처럼 웹이 아닌 일부 통신은 프록시를 따르지 않아요. 여행용 라우터 뒤의 기기는 이 설정이 필요 없어요.
+
 기기마다 키가 따로 있습니다. Flux에서 기기를 지우면 다른 기기는 그대로 두고 그 기기만 막힙니다.
 
 기기는 Cloudflare DNS(1.1.1.1)를 씁니다. Flux 메인 화면의 설정 > DNS에서 Google, Quad9, AdGuard(광고 차단), 또는 직접 입력한 IPv4 주소 최대 4개로 바꿀 수 있습니다. 이 설정은 QR 코드와 파일에 들어가므로, 그 뒤로 추가하는 기기에 적용됩니다. 이미 추가한 기기는 원래 DNS를 그대로 씁니다. 그 기기의 WireGuard 터널에서 바꾸거나, 기기를 지우고 다시 추가하세요.
@@ -108,7 +110,7 @@ iOS에는 '개인용 핫스팟이 켜질 때' 자동화가 없으니, 단축어 
 
 ```
 Sources/WireGuardServer.swift  WireGuard 서버 실행; WireGuardSetup.swift에 키와 설정
-WireGuard/                   Go로 만든 WireGuard 서버: wireguard-go와 gVisor TCP/IP 스택
+WireGuard/                   Go로 만든 WireGuard 서버: wireguard-go와 gVisor TCP/IP 스택, HTTP 프록시(proxy.go)
 scripts/build-wireguard.sh   WireGuard/를 FluxWG.xcframework로 빌드 (xcodegen이 실행)
 Sources/Model.swift          핫스팟을 찾고, 서버를 시작하고, 트래픽을 재서 화면에 전달
 Sources/MainView.swift       메인 화면; DevicesView.swift에 새 기기 연결 시트와 기기 화면

@@ -532,6 +532,10 @@ func TestADeviceThatGoesQuietIsNotConnected(t *testing.T) {
 	if st := s.Stats(); len(st.Connected) != 1 {
 		t.Fatalf("connected %v, want the device", st.Connected)
 	}
+	// The connection's last packets (its close) can land after that read and would count as new.
+	// Read again once they're in, so the clock moves past a device that has really gone quiet.
+	time.Sleep(200 * time.Millisecond)
+	s.readHandshakes()
 	later := time.Now().Add(quietWithin + 5*time.Second)
 	s.mu.Lock()
 	s.now = func() time.Time { return later }

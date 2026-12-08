@@ -5,6 +5,8 @@ import Security
 /// Where Flux listens. The hotspot always gives the iPhone 172.20.10.1.
 enum Hotspot {
     static let host = "172.20.10.1"
+    /// The HTTP proxy beside WireGuard, for the traffic iOS sends around a VPN (WireGuard/proxy.go).
+    static let proxyPort = 8080
 }
 
 /// The WireGuard way in: each device gets its own key and an address inside the tunnel, and
